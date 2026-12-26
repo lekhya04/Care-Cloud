@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Care Cloud - Home</title><link rel="stylesheet" href="/css/style.css"></head><body>
+<main><div class="card"><h1 id="hello">Welcome</h1><p id="role" class="muted"></p><div id="menu" class="menu"></div></div></main>
+<script src="/js/app.js"></script>
+<script>
+(async function () {
+  const me = await guard();
+  if (!me) return;
+  document.getElementById('hello').textContent = 'Welcome, ' + me.user.name;
+  document.getElementById('role').textContent = 'You are logged in as: ' + me.user.role;
+  const menu = document.getElementById('menu');
+  menu.innerHTML = me.menu.length ? me.menu.map(function (m) { return '<a href="' + esc(m.href) + '">' + esc(m.label) + '</a>'; }).join('')
+    : '<p class="muted">No screens for this role yet.</p>';
+})();
+</script></body></html>
