@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Care Cloud - Sign up</title><link rel="stylesheet" href="/css/style.css"></head><body>
+<header><p class="brand">Care Cloud</p><span><a href="/login.html">Log in</a></span></header>
+<main><div class="card"><h1>Create your patient account</h1>
+<form id="f">
+<label for="name">Full name</label><input id="name" required>
+<label for="email">Email</label><input id="email" type="email" required>
+<label for="password">Password (8+ characters, letters and numbers)</label><input id="password" type="password" required>
+<button>Sign up</button><div id="msg" class="msg"></div>
+</form><p class="muted">Already registered? <a href="/login.html">Log in</a></p></div></main>
+<script src="/js/app.js"></script>
+<script>
+document.getElementById('f').onsubmit = async function (e) {
+  e.preventDefault();
+  const msg = document.getElementById('msg');
+  try {
+    await api('/signup', { method: 'POST', body: { name: document.getElementById('name').value, email: document.getElementById('email').value, password: document.getElementById('password').value } });
+    show(msg, 'Account created! Taking you to log in...', true);
+    setTimeout(function () { location.href = '/login.html'; }, 1200);
+  } catch (err) { show(msg, err.message, false); }
+};
+</script></body></html>
