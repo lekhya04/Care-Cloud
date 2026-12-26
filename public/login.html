@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Care Cloud - Log in</title><link rel="stylesheet" href="/css/style.css"></head><body>
+<header><p class="brand">Care Cloud</p><span><a href="/signup.html">Sign up</a></span></header>
+<main><div class="card"><h1>Log in</h1>
+<form id="f">
+<label for="email">Email</label><input id="email" type="email" required>
+<label for="password">Password</label><input id="password" type="password" required>
+<button>Log in</button><div id="msg" class="msg"></div>
+</form><p class="muted">New patient? <a href="/signup.html">Create an account</a></p></div></main>
+<script src="/js/app.js"></script>
+<script>
+document.getElementById('f').onsubmit = async function (e) {
+  e.preventDefault();
+  const msg = document.getElementById('msg');
+  try {
+    const r = await api('/login', { method: 'POST', body: { email: email.value, password: password.value } });
+    localStorage.setItem('cc_token', r.token);
+    localStorage.setItem('cc_user', JSON.stringify(r.user));
+    location.href = r.redirect;
+  } catch (err) { show(msg, err.message, false); }
+};
+</script></body></html>
