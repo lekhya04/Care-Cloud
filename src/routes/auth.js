@@ -32,7 +32,7 @@ router.post('/signup', (req, res) => {
     .prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
     .run(name.trim(), cleanEmail, hash, 'patient');
 
-  res.status(201).json({ id: info.lastInsertRowid, name: name.trim(), email: cleanEmail, role: 'patient' });
+  res.status(201).json({ id: Number(info.lastInsertRowid), name: name.trim(), email: cleanEmail, role: 'patient' });
 });
 
 module.exports = router;
