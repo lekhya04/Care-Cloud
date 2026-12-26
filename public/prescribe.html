@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Care Cloud - Write prescription</title><link rel="stylesheet" href="/css/style.css"></head><body>
+<main><div class="card"><h1>Write an e-prescription</h1>
+<label for="appt">Appointment</label><select id="appt"></select>
+<label for="pharm">Pharmacy to send it to</label><select id="pharm"></select>
+<div id="items"></div>
+<button type="button" class="secondary small" id="more">+ Add another medicine</button>
+<label for="notes">Notes for the patient (optional)</label><textarea id="notes" rows="2"></textarea>
+<button id="sign">Sign and send</button><div id="msg" class="msg"></div></div></main>
+<script src="/js/app.js"></script>
+<script>
+function addItem() {
+  document.getElementById('items').insertAdjacentHTML('beforeend',
+    '<div class="row item"><div><label>Medicine</label><input class="m"></div><div><label>Dose</label><input class="d" placeholder="1 tablet, 3 times a day"></div><div><label>Duration</label><input class="u" placeholder="5 days"></div></div>');
+}
+(async function () {
+  if (!(await guard(['doctor']))) return;
+  const [pending, pharmacies] = await Promise.all([api('/doctor/pending-prescriptions'), api('/pharmacies')]);
+  appt.innerHTML = pending.length ? pending.map(function (a) { return '<option value="' + a.id + '">' + esc(a.patientName) + ' - ' + esc(a.date) + ' ' + esc(a.startTime) + '</option>'; }).join('')
+    : '<option value="">No appointments waiting</option>';
+  pharm.innerHTML = pharmacies.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('');
+  addItem();
+  document.getElementById('more').onclick = addItem;
+  document.getElementById('sign').onclick = async function () {
+    const items = Array.from(document.querySelectorAll('.item')).map(function (r) {
+      return { medicine: r.querySelector('.m').value, dose: r.querySelector('.d').value, duration: r.querySelector('.u').value };
+    });
+    try {
+      await api('/prescriptions', { method: 'POST', body: { appointmentId: Number(appt.value), pharmacyId: Number(pharm.value), items: items, notes: notes.value } });
+      show(msg, 'Prescription signed and sent to the pharmacy.', true);
+      setTimeout(function () { location.reload(); }, 1500);
+    } catch (err) { show(msg, err.message, false); }
+  };
+})();
+</script></body></html>
