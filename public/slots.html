@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Care Cloud - My slots</title><link rel="stylesheet" href="/css/style.css"></head><body>
+<main>
+<div class="card"><h1>Set my working time</h1>
+<label>Working days</label>
+<div class="days" id="days"></div>
+<div class="row"><div><label for="start">Start</label><input id="start" type="time" value="09:00"></div>
+<div><label for="end">End</label><input id="end" type="time" value="13:00"></div></div>
+<div class="row"><div><label for="bs">Break from (optional)</label><input id="bs" type="time"></div>
+<div><label for="be">Break to</label><input id="be" type="time"></div></div>
+<div class="row"><div><label for="len">Minutes per patient</label><input id="len" type="number" value="30" min="10" max="120"></div>
+<div><label for="ahead">Publish for next (days)</label><input id="ahead" type="number" value="7" min="1" max="30"></div></div>
+<button id="publish">Publish slots</button><div id="msg" class="msg"></div></div>
+<div class="card"><h1>My upcoming slots</h1><div id="list" class="muted">Loading...</div></div>
+</main>
+<script src="/js/app.js"></script>
+<script>
+const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+document.getElementById('days').innerHTML = names.map(function (n, i) {
+  return '<label><input type="checkbox" value="' + i + '"' + (i >= 1 && i <= 5 ? ' checked' : '') + '> ' + n + '</label>';
+}).join('');
+
+async function refresh() {
+  const rows = await api('/doctor/slots');
+  document.getElementById('list').innerHTML = rows.length
+    ? '<table><tr><th>Date</th><th>Time</th><th>Status</th><th></th></tr>' + rows.map(function (s) {
+      return '<tr><td>' + esc(s.date) + '</td><td>' + esc(s.startTime) + ' - ' + esc(s.endTime) + '</td><td>' + esc(s.status) + '</td><td>' + (s.status === 'free' ? '<button class="small secondary" data-id="' + s.id + '">Remove</button>' : '') + '</td></tr>';
+    }).join('') + '</table>' : 'No slots yet.';
+}
+
+(async function () {
+  if (!(await guard(['doctor']))) return;
+  refresh();
+  document.getElementById('list').onclick = async function (e) {
+    const id = e.target.dataset && e.target.dataset.id;
+    if (!id) return;
+    try { await api('/doctor/slots/' + id, { method: 'DELETE' }); } catch (err) { show(document.getElementById('msg'), err.message, false); }
+    refresh();
+  };
+  document.getElementById('publish').onclick = async function () {
+    const msg = document.getElementById('msg');
+    const days = Array.from(document.querySelectorAll('#days input:checked')).map(function (c) { return Number(c.value); });
+    const body = { days: days, startTime: start.value, endTime: end.value, slotMinutes: Number(len.value), daysAhead: Number(ahead.value) };
+    if (bs.value || be.value) { body.breakStart = bs.value; body.breakEnd = be.value; }
+    try {
+      const r = await api('/doctor/slots', { method: 'POST', body: body });
+      show(msg, r.created + ' new slots published (' + r.skipped + ' already existed).', true);
+      refresh();
+    } catch (err) { show(msg, err.message, false); }
+  };
+})();
+</script></body></html>
