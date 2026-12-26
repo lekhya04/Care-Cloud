@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Care Cloud - Video consultation</title><link rel="stylesheet" href="/css/style.css"></head><body>
+<main><div class="card"><h1>Video consultation</h1><p class="muted">The room opens 10 minutes before your appointment.</p>
+<div id="list">Loading...</div><div id="msg" class="msg"></div></div></main>
+<script src="/js/app.js"></script>
+<script>
+(async function () {
+  const me = await guard(['patient', 'doctor']);
+  if (!me) return;
+  const rows = await api(me.user.role === 'doctor' ? '/doctor/appointments' : '/appointments/mine');
+  const list = document.getElementById('list');
+  list.innerHTML = rows.length
+    ? '<table><tr><th>With</th><th>Date</th><th>Time</th><th></th></tr>' + rows.map(function (a) {
+      return '<tr><td>' + esc(a.doctorName || a.patientName) + '</td><td>' + esc(a.date) + '</td><td>' + esc(a.startTime) + '</td>' +
+        '<td><button class="small" data-id="' + a.id + '">Join</button></td></tr>';
+    }).join('') + '</table>' : 'You have no appointments yet.';
+  list.onclick = async function (e) {
+    const id = e.target.dataset && e.target.dataset.id;
+    if (!id) return;
+    try {
+      const v = await api('/appointments/' + id + '/video');
+      window.open(v.link, '_blank');
+      show(msg, 'Opening your video room...', true);
+    } catch (err) {
+      show(msg, err.message + (err.data && err.data.opensAt ? ' Opens at ' + new Date(err.data.opensAt).toLocaleString() + '.' : ''), false);
+    }
+  };
+})();
+</script></body></html>
