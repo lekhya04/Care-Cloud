@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Care Cloud - Book appointment</title><link rel="stylesheet" href="/css/style.css"></head><body>
+<main>
+<div class="card"><h1>Book an appointment</h1>
+<label for="spec">Speciality</label><select id="spec"></select>
+<label for="doctor">Doctor</label><select id="doctor"></select>
+<label for="date">Date</label><input id="date" type="date">
+<button id="find">Show free times</button>
+<div id="slots" style="margin-top:14px"></div><div id="msg" class="msg"></div></div>
+<div class="card"><h1>My appointments</h1><div id="mine" class="muted">Loading...</div></div>
+</main>
+<script src="/js/app.js"></script>
+<script>
+function today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+async function loadMine() {
+  const rows = await api('/appointments/mine');
+  document.getElementById('mine').innerHTML = rows.length
+    ? '<table><tr><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th></tr>' + rows.map(function (a) {
+      return '<tr><td>' + esc(a.doctorName) + ' (' + esc(a.speciality) + ')</td><td>' + esc(a.date) + '</td><td>' + esc(a.startTime) + '</td><td>' + esc(a.status) + '</td></tr>';
+    }).join('') + '</table>' : 'No appointments yet.';
+}
+
+async function showSlots() {
+  const box = document.getElementById('slots');
+  const rows = await api('/doctors/' + doctor.value + '/slots?date=' + date.value);
+  box.innerHTML = rows.length ? rows.map(function (s) {
+    return '<button class="slotbtn small" data-id="' + s.id + '">' + esc(s.startTime) + '</button>';
+  }).join('') : '<span class="muted">No free times on this date.</span>';
+}
+
+(async function () {
+  if (!(await guard(['patient']))) return;
+  date.value = today(); date.min = today();
+  const docs = await api('/doctors');
+  const specs = Array.from(new Set(docs.map(function (d) { return d.speciality; }).filter(Boolean))).sort();
+  spec.innerHTML = '<option value="">All</option>' + specs.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
+  function fillDoctors() {
+    doctor.innerHTML = docs.filter(function (d) { return !spec.value || d.speciality === spec.value; })
+      .map(function (d) { return '<option value="' + d.id + '">' + esc(d.name) + ' - ' + esc(d.speciality) + '</option>'; }).join('');
+    document.getElementById('slots').innerHTML = '';
+  }
+  spec.onchange = fillDoctors;
+  fillDoctors();
+  loadMine();
+  document.getElementById('find').onclick = function () { showSlots().catch(function (e) { show(msg, e.message, false); }); };
+  document.getElementById('slots').onclick = async function (e) {
+    const id = e.target.dataset && e.target.dataset.id;
+    if (!id) return;
+    try {
+      const a = await api('/appointments', { method: 'POST', body: { slotId: Number(id) } });
+      show(msg, 'Booked with ' + a.doctorName + ' on ' + a.date + ' at ' + a.startTime + '.', true);
+      loadMine();
+    } catch (err) { show(msg, err.message, false); }
+    showSlots();
+  };
+})();
+</script></body></html>
