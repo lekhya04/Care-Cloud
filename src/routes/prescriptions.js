@@ -3,6 +3,7 @@ const db = require('../db');
 const events = require('../events');
 const { requireAuth } = require('../middleware/auth');
 const { registerMenu } = require('../menu');
+const { statusOf } = require('../dispensing');
 
 const router = express.Router();
 
@@ -54,7 +55,7 @@ function load(prescriptionId) {
     .prepare('SELECT medicine, dose, duration FROM prescription_items WHERE prescription_id = ? ORDER BY id')
     .all(prescriptionId)
     .map((i) => ({ ...i }));
-  return { ...p, items };
+  return { ...p, items, dispenseStatus: statusOf(prescriptionId) };
 }
 
 // Only the treating doctor of an appointment can write the prescription for it.
