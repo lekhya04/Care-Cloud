@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Care Cloud - Prescription queue</title><link rel="stylesheet" href="/css/style.css"></head><body>
+<main>
+<div class="card"><h1>Prescription queue</h1><p class="muted">Oldest first. New ones have not been opened yet.</p>
+<div id="queue">Loading...</div><div id="msg" class="msg"></div></div>
+<div class="card" id="details" hidden></div>
+</main>
+<script src="/js/app.js"></script>
+<script>
+const queueBox = document.getElementById('queue');
+const details = document.getElementById('details');
+const message = document.getElementById('msg');
+
+// The database keeps the time in UTC; show it in the pharmacist's own time.
+function when(t) { return new Date(t.replace(' ', 'T') + 'Z').toLocaleString(); }
+
+async function loadQueue() {
+  const rows = await api('/pharmacy/queue');
+  queueBox.innerHTML = rows.length
+    ? '<table><tr><th>Patient</th><th>Doctor</th><th>Received</th><th></th><th></th></tr>' + rows.map(function (p) {
+      return '<tr><td>' + esc(p.patientName) + '</td><td>' + esc(p.doctorName) + '</td><td>' + esc(when(p.createdAt)) + '</td>' +
+        '<td>' + (p.isNew ? '<span class="badge">new</span>' : '') + '</td>' +
+        '<td><button class="small" data-id="' + p.id + '">Open</button></td></tr>';
+    }).join('') + '</table>'
+    : '<p class="muted">No prescriptions yet.</p>';
+}
+
+async function openPrescription(id) {
+  const p = await api('/pharmacy/queue/' + id);
+  details.innerHTML = '<h1>Prescription for ' + esc(p.patientName) + '</h1>' +
+    '<p class="muted">Signed by ' + esc(p.doctorName) + ' (' + esc(p.speciality) + ') on ' + esc(when(p.createdAt)) + '</p>' +
+    '<table><tr><th>Medicine</th><th>Dose</th><th>Duration</th></tr>' + p.items.map(function (i) {
+      return '<tr><td>' + esc(i.medicine) + '</td><td>' + esc(i.dose) + '</td><td>' + esc(i.duration) + '</td></tr>';
+    }).join('') + '</table>' + (p.notes ? '<p><b>Notes:</b> ' + esc(p.notes) + '</p>' : '');
+  details.hidden = false;
+  details.scrollIntoView({ behavior: 'smooth' });
+}
+
+(async function () {
+  if (!(await guard(['pharmacist']))) return;
+  queueBox.onclick = async function (e) {
+    const id = e.target.dataset && e.target.dataset.id;
+    if (!id) return;
+    try {
+      await openPrescription(id);
+      await loadQueue(); // the "new" label is gone now
+    } catch (err) { show(message, err.message, false); }
+  };
+  loadQueue().catch(function (err) { show(message, err.message, false); });
+})();
+</script></body></html>
