@@ -1,8 +1,11 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
+const { registerMenu } = require('../menu');
 
 const router = express.Router();
+
+registerMenu(['pharmacist'], 'Prescription queue', '/pharmacy.html', 10);
 
 // Remembers which prescriptions the pharmacy has already opened, so the rest can show a "new" label.
 db.exec(`
