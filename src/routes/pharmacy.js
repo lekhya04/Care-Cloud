@@ -2,6 +2,7 @@ const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { registerMenu } = require('../menu');
+const { statusOf } = require('../dispensing');
 
 const router = express.Router();
 
@@ -28,7 +29,7 @@ router.get('/pharmacy/queue', requireAuth('pharmacist'), (req, res) => {
        WHERE p.pharmacy_id = ? ORDER BY p.id`
     )
     .all(req.user.id);
-  res.json(rows.map((r) => ({ ...r, isNew: r.isNew === 1 })));
+  res.json(rows.map((r) => ({ ...r, isNew: r.isNew === 1, status: statusOf(r.id) })));
 });
 
 // Full details. Opening a prescription removes its "new" label.

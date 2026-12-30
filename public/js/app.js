@@ -21,6 +21,11 @@ function logout() { localStorage.removeItem('cc_token'); localStorage.removeItem
 
 function show(el, text, ok) { el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'error'); }
 
+// Coloured label for a prescription: pending, partly dispensed or dispensed.
+function statusBadge(status) {
+  return '<span class="badge ' + esc(status).replace(' ', '-') + '">' + esc(status) + '</span>';
+}
+
 function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
 
 // Put the header on a logged-in page; send the person to login if there is no token.

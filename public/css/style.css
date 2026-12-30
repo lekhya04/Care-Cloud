@@ -25,3 +25,5 @@ th,td{text-align:left;padding:8px;border-bottom:1px solid #e1ecee}
 .slotbtn{margin:4px 6px 0 0}
 .muted{color:#6b8794}
 .badge{background:#fff3cd;color:#7a5200;border-radius:10px;padding:2px 10px;font-size:13px;font-weight:700}
+.badge.pending{background:#e6ecef;color:#3d5461}
+.badge.dispensed{background:#e8f6ee;color:#1e8449}

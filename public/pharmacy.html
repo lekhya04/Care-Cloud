@@ -17,9 +17,9 @@ function when(t) { return new Date(t.replace(' ', 'T') + 'Z').toLocaleString(); 
 async function loadQueue() {
   const rows = await api('/pharmacy/queue');
   queueBox.innerHTML = rows.length
-    ? '<table><tr><th>Patient</th><th>Doctor</th><th>Received</th><th></th><th></th></tr>' + rows.map(function (p) {
+    ? '<table><tr><th>Patient</th><th>Doctor</th><th>Received</th><th>Status</th><th></th></tr>' + rows.map(function (p) {
       return '<tr><td>' + esc(p.patientName) + '</td><td>' + esc(p.doctorName) + '</td><td>' + esc(when(p.createdAt)) + '</td>' +
-        '<td>' + (p.isNew ? '<span class="badge">new</span>' : '') + '</td>' +
+        '<td>' + (p.isNew ? '<span class="badge">new</span>' : statusBadge(p.status)) + '</td>' +
         '<td><button class="small" data-id="' + p.id + '">Open</button></td></tr>';
     }).join('') + '</table>'
     : '<p class="muted">No prescriptions yet.</p>';
@@ -27,13 +27,14 @@ async function loadQueue() {
 
 async function openPrescription(id) {
   const p = await api('/pharmacy/queue/' + id);
-  details.innerHTML = '<h1>Prescription for ' + esc(p.patientName) + '</h1>' +
+  const d = await api('/pharmacy/dispense/' + id); // which medicines were already given
+  details.innerHTML = '<h1>Prescription for ' + esc(p.patientName) + '</h1><p id="status">' + statusBadge(d.status) + '</p>' +
     '<p class="muted">Signed by ' + esc(p.doctorName) + ' (' + esc(p.speciality) + ') on ' + esc(when(p.createdAt)) + '</p>' +
-    '<table><tr><th>Medicine</th><th>Dose</th><th>Duration</th></tr>' + p.items.map(function (i) {
-      return '<tr><td>' + esc(i.medicine) + '</td><td>' + esc(i.dose) + '</td><td>' + esc(i.duration) + '</td></tr>';
+    '<table><tr><th>Medicine</th><th>Dose</th><th>Duration</th><th></th></tr>' + d.items.map(function (i) {
+      return '<tr><td>' + esc(i.medicine) + '</td><td>' + esc(i.dose) + '</td><td>' + esc(i.duration) + '</td><td>' +
+        (i.dispensed ? '&#10003; Given' : '<button class="small" data-item="' + i.id + '" data-prescription="' + id + '">Dispense</button>') + '</td></tr>';
     }).join('') + '</table>' + (p.notes ? '<p><b>Notes:</b> ' + esc(p.notes) + '</p>' : '');
   details.hidden = false;
-  details.scrollIntoView({ behavior: 'smooth' });
 }
 
 (async function () {
@@ -43,8 +44,20 @@ async function openPrescription(id) {
     if (!id) return;
     try {
       await openPrescription(id);
+      details.scrollIntoView({ behavior: 'smooth' });
       await loadQueue(); // the "new" label is gone now
     } catch (err) { show(message, err.message, false); }
+  };
+  details.onclick = async function (e) {
+    const item = e.target.dataset && e.target.dataset.item;
+    if (!item) return;
+    const id = e.target.dataset.prescription;
+    e.target.disabled = true; // stops a double click
+    try {
+      await api('/pharmacy/dispense/' + id + '/items/' + item, { method: 'POST' });
+    } catch (err) { show(message, err.message, false); }
+    await openPrescription(id);
+    await loadQueue();
   };
   loadQueue().catch(function (err) { show(message, err.message, false); });
 })();

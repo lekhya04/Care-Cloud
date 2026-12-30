@@ -7,7 +7,7 @@
   if (!(await guard(['patient']))) return;
   const rows = await api('/prescriptions/mine');
   document.getElementById('list').innerHTML = rows.length ? rows.map(function (p) {
-    return '<div class="card"><h1>' + esc(p.doctorName) + '</h1><p class="muted">' + esc(p.speciality) + ' - sent to ' + esc(p.pharmacyName) + '</p>' +
+    return '<div class="card"><h1>' + esc(p.doctorName) + '</h1><p class="muted">' + esc(p.speciality) + ' - sent to ' + esc(p.pharmacyName) + '</p><p>' + statusBadge(p.dispenseStatus) + '</p>' +
       '<table><tr><th>Medicine</th><th>Dose</th><th>Duration</th></tr>' + p.items.map(function (i) {
         return '<tr><td>' + esc(i.medicine) + '</td><td>' + esc(i.dose) + '</td><td>' + esc(i.duration) + '</td></tr>'; }).join('') + '</table>' +
       (p.notes ? '<p>' + esc(p.notes) + '</p>' : '') + '</div>';
